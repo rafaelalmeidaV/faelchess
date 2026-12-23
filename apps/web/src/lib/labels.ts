@@ -1,3 +1,4 @@
+import type { DailyKind } from '@faelchess/shared';
 import { CLASSIFICATION_SYMBOLS, type Classification, type MoveTag } from '@faelchess/shared';
 
 export const CLS_COLORS: Record<Classification, string> = {
@@ -54,3 +55,5 @@ export function winnerBadgeSvg(): string {
     <g fill="#fff"><polygon points="24,66 28,34 41,49 50,28 59,49 72,34 76,66"/><rect x="24" y="70" width="52" height="9" rx="2"/></g>
   </g>`;
 }
+
+export const DAILY_LABEL: Record<DailyKind, string> = { hard: 'Difícil', expert: 'Mestre', insane: 'Insano' };

@@ -1,4 +1,4 @@
-import type { CreateGameInput, GameDoc, GameAnalysisSummary, Jsonified, OpeningInfo, PuzzleDoc } from '@faelchess/shared';
+import type { CreateGameInput, DailyChallenge, DailyHistory, DailyStatus, GameDoc, GameAnalysisSummary, Jsonified, Mistake, MistakeStats, OpeningInfo, PuzzleDoc } from '@faelchess/shared';
 import { getAccessKey } from './profile';
 
 export type Game = Jsonified<GameDoc>;
@@ -86,6 +86,13 @@ export const api = {
       body: JSON.stringify({ userId, win }),
     }),
   puzzleStats: (userId: string) => request<PuzzleStats>(`/puzzles/stats?${new URLSearchParams({ userId })}`),
+  daily: (userId?: string) => request<DailyChallenge>(`/puzzles/daily${userId ? `?${new URLSearchParams({ userId })}` : ''}`),
+  dailyResult: (userId: string, date: string, index: number, status: DailyStatus) =>
+    request<{ history: DailyHistory }>('/puzzles/daily/result', { method: 'POST', body: JSON.stringify({ userId, date, index, status }) }),
+  nextMistake: (userId: string) =>
+    request<{ mistake: Mistake | null; stats: MistakeStats }>(`/mistakes/next?${new URLSearchParams({ userId })}`),
+  mistakeAttempt: (userId: string, gameId: string, ply: number, win: boolean) =>
+    request<{ dueAt: string; counted: boolean }>('/mistakes/attempt', { method: 'POST', body: JSON.stringify({ userId, gameId, ply, win }) }),
   setAvatar: (userId: string, image: string) =>
     request<{ ok: true }>(`/profiles/${encodeURIComponent(userId)}/avatar`, { method: 'PUT', body: JSON.stringify({ image }) }),
   removeAvatar: (userId: string) => request<{ ok: true }>(`/profiles/${encodeURIComponent(userId)}/avatar`, { method: 'DELETE' }),

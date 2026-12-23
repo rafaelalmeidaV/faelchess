@@ -1,6 +1,6 @@
 import { Global, Inject, Injectable, Logger, Module, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { GameDoc, PositionDoc, PuzzleAttemptDoc, PuzzleDoc, PuzzleRatingDoc } from '@faelchess/shared';
+import type { DailyChallengeDoc, DailyResultDoc, GameDoc, MistakeReviewDoc, PositionDoc, PuzzleAttemptDoc, PuzzleDoc, PuzzleRatingDoc } from '@faelchess/shared';
 import { Binary, Collection, Db, MongoClient } from 'mongodb';
 
 export const MONGO_CLIENT = Symbol('MONGO_CLIENT');
@@ -23,6 +23,9 @@ export class Collections implements OnModuleInit {
   readonly puzzles: Collection<PuzzleDoc>;
   readonly puzzleAttempts: Collection<PuzzleAttemptDoc>;
   readonly puzzleRatings: Collection<PuzzleRatingDoc>;
+  readonly dailyChallenges: Collection<DailyChallengeDoc>;
+  readonly dailyResults: Collection<DailyResultDoc>;
+  readonly mistakeReviews: Collection<MistakeReviewDoc>;
   readonly profiles: Collection<ProfileDoc>;
 
   constructor(@Inject(MONGO_CLIENT) client: MongoClient, config: ConfigService) {
@@ -32,6 +35,9 @@ export class Collections implements OnModuleInit {
     this.puzzles = this.db.collection<PuzzleDoc>('puzzles');
     this.puzzleAttempts = this.db.collection<PuzzleAttemptDoc>('puzzle_attempts');
     this.puzzleRatings = this.db.collection<PuzzleRatingDoc>('puzzle_ratings');
+    this.dailyChallenges = this.db.collection<DailyChallengeDoc>('daily_challenges');
+    this.dailyResults = this.db.collection<DailyResultDoc>('daily_results');
+    this.mistakeReviews = this.db.collection<MistakeReviewDoc>('mistake_reviews');
     this.profiles = this.db.collection<ProfileDoc>('profiles');
   }
 
@@ -54,6 +60,8 @@ export class Collections implements OnModuleInit {
       { key: { userId: 1, at: -1 } },
       { key: { userId: 1, puzzleId: 1 } },
     ]);
+    await this.dailyResults.createIndex({ userId: 1 });
+    await this.mistakeReviews.createIndex({ userId: 1 });
     this.logger.log('Índices garantidos');
   }
 }

@@ -3,7 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { PUZZLE_START_RATING } from '@faelchess/shared';
 import { Public, accessKeyMatches } from '../common/access-key.guard';
-import { AttemptDto, NextPuzzleQuery, UserQuery } from './dto';
+import { DailyService } from './daily.service';
+import { AttemptDto, DailyQuery, DailyResultDto, NextPuzzleQuery, UserQuery } from './dto';
 import { PuzzlesService } from './puzzles.service';
 
 /** Sem a chave: até 120 problemas a cada 10 minutos por IP. */
@@ -16,6 +17,7 @@ export class PuzzlesController {
 
   constructor(
     private readonly puzzles: PuzzlesService,
+    private readonly daily: DailyService,
     private readonly config: ConfigService,
   ) {}
 
@@ -30,6 +32,21 @@ export class PuzzlesController {
     if (keyed && q.userId) return this.puzzles.next(q.userId, q.theme);
     this.limit(req);
     return this.puzzles.nextFor(q.rating ?? PUZZLE_START_RATING, q.exclude?.split(',') ?? [], q.theme);
+  }
+
+  /** Desafio diário, igual para todos. Os resultados do jogador só vêm (e só são gravados) com a chave. */
+  @Public()
+  @Get('daily')
+  today(@Query() q: DailyQuery, @Req() req: Request) {
+    const keyed = accessKeyMatches(this.config.get<string>('ACCESS_KEY'), req.headers['x-access-key']);
+    if (!keyed) this.limit(req);
+    return this.daily.today(keyed ? q.userId : undefined);
+  }
+
+  @Post('daily/result')
+  @HttpCode(200)
+  dailyResult(@Body() dto: DailyResultDto) {
+    return this.daily.record(dto.userId, dto.date, dto.index, dto.status);
   }
 
   @Get('stats')

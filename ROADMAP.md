@@ -8,27 +8,23 @@ Lista em ordem sugerida. "Com chave" = só para quem tem a chave de acesso; "Abe
 
 Transforma em problema as posições das próprias partidas em que o jogador entregou material.
 
-- [ ] API: rota protegida que sorteia uma posição de `games` com a tag `hung_piece`, que ainda não estivesse perdida e em que o erro custou caro
-- [ ] Tela: mostra a posição antes do erro, sem dizer qual foi o lance; o jogador procura um melhor
-- [ ] Aceitar qualquer lance bom, não só o melhor (o Stockfish do navegador confere, como no sandbox)
-- [ ] Depois de responder: mostrar o que foi jogado, o melhor lance e o link para a partida
-- [ ] Repetir: posição errada volta alguns dias depois; acertada volta cada vez mais tarde
-- [ ] A aba não aparece no menu para quem não tem a chave
-
-Pronto quando: quem tem a chave resolve posições das próprias partidas, e a API recusa quem não tem.
+- [x] API: posições com a tag `hung_piece` em que ainda dava para jogar e o erro custou caro; recusa quem não tem a chave
+- [x] Tela: o jogador procura um lance melhor, e qualquer lance bom vale (o Stockfish do navegador confere)
+- [x] Depois de responder: o que foi jogado, o melhor lance e o link para a partida naquele lance
+- [x] Repetição: errada volta em 2 dias; acertada, em 7, 21, 60 e 180
+- [x] A aba não aparece para quem não tem a chave
+- [x] Publicar no site
 
 ### 2. Aba "Desafio diário" (aberta)
 
-Os mesmos problemas para todo mundo, trocados todo dia, tirados do banco de problemas que o site já tem.
+Três problemas longos por dia, iguais para todo mundo, trocados à meia-noite de Brasília.
 
-- [ ] Três por dia: um médio, um difícil e um longo (temas `long` e `veryLong`)
-- [ ] Escolha pela data (horário de Brasília), sem repetir por um bom tempo
-- [ ] API: rota aberta, com o mesmo limite por IP dos problemas
-- [ ] Uma tentativa valendo por problema; depois dá para treinar à vontade
-- [ ] Sequência de dias guardada no navegador (e no banco para quem tem a chave)
-- [ ] Botão de compartilhar o resultado sem entregar a solução
-
-Pronto quando: duas pessoas em aparelhos diferentes, sem chave, veem os mesmos problemas no mesmo dia.
+- [x] Difícil (1800+), Mestre (2100+) e Insano (2400+), todos com 4 lances ou mais; sem repetir por 1000 dias
+- [x] Pontos: 10, 20 e 30; metade para quem resolve depois de errar
+- [x] Calendário com os pontos de cada dia e os dias pulados, sequência atual e melhor sequência
+- [x] Histórico no banco para quem tem a chave, no navegador para os outros
+- [x] Compartilhar o resultado sem entregar a solução
+- [x] Publicar no site
 
 ### 3. Neve de Natal (aberta)
 
@@ -36,18 +32,12 @@ Botão de floco de neve no canto: faz nevar, sempre atrás do tabuleiro, e troca
 
 - [x] Botão e animação (`apps/web/src/components/Snow.tsx`), só de 1º de dezembro a 10 de janeiro
 - [x] Publicar no site
+- [x] Neve acumulando embaixo da tela, com limite
+- [x] Publicar a neve acumulada
 
 ## Já começadas
 
-### 4. Bots fracos que erram como gente
-
-O código novo dos níveis 400 a 1000 está pronto em `apps/web/src/lib/engine.ts`, mas falta medir e publicar.
-
-- [ ] Medir a força de cada nível contra o bot atual e contra o Stockfish com rating conhecido
-- [ ] Ajustar para a dificuldade subir em degraus, com atenção à passagem de 1000 para 1200
-- [ ] Publicar no site
-
-### 5. Importar blitz e bullet do chess.com
+### 4. Importar blitz e bullet do chess.com
 
 - [ ] Testar a opção `TIME_CLASSES` de `import-chesscom.ts` com uma partida
 

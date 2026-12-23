@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
+import { DAILY_STATUSES, type DailyStatus } from '@faelchess/shared';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
 
 const USER_ID = /^[a-z0-9_-]{1,40}$/i;
 
@@ -44,4 +45,26 @@ export class AttemptDto {
 
   @IsBoolean()
   win: boolean;
+}
+
+export class DailyQuery {
+  /** Com a chave: traz junto os resultados e a sequência deste jogador. */
+  @IsOptional()
+  @IsString()
+  @Matches(USER_ID)
+  userId?: string;
+}
+
+export class DailyResultDto extends UserQuery {
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(2)
+  index: number;
+
+  @IsIn(DAILY_STATUSES)
+  status: DailyStatus;
 }

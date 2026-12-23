@@ -1,28 +1,22 @@
-import { parseUci } from '@faelchess/shared';
 import { Chess } from 'chess.js';
 import { ArrowRight, Check, ExternalLink, Eye, EyeOff, Lightbulb, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Box, Flex, HStack, Stack, Wrap } from 'styled-system/jsx';
-import { Board, type BoardColor } from '../components/Board';
+import { Board } from '../components/Board';
 import { Clock } from '../components/Clock';
 import { GameLayout } from '../components/GameLayout';
 import { ChoiceGroup, Muted, Panel } from '../components/kit';
 import { Alert, Badge, Button, Heading, IconButton, Link, Spinner, Text } from '../components/ui';
-import { api, type Puzzle, type PuzzleStats } from '../lib/api';
+import { api, type PuzzleStats } from '../lib/api';
 import { localQuery, localStats, recordLocal } from '../lib/localPuzzles';
 import { capturedFor, materialFromFen } from '../lib/material';
 import { getAccessKey, type Profile } from '../lib/profile';
 import { THEME_FILTERS, hintThemes, themeName } from '../lib/puzzleThemes';
 import type { Route } from '../lib/router';
 import { PUZZLE_THEMES_KEY, useStoredFlag } from '../lib/storedFlag';
-import { useMoveSound } from '../lib/useMoveSound';
+import { usePuzzleSolver } from '../lib/usePuzzleSolver';
 
 const THEME_KEY = 'faelchess:puzzleTheme';
-/** Espera antes do lance do adversário (para dar tempo de ver a posição). */
-const OPPONENT_DELAY = 600;
-
-type Outcome = 'solved' | 'revealed' | null;
-
 function readTheme() {
   try {
     return localStorage.getItem(THEME_KEY) ?? '';
@@ -35,28 +29,9 @@ export function PuzzlePage({ profile, route }: { profile: Profile; route: Route 
   const [theme, setTheme] = useState(readTheme);
   // Tema do problema visível enquanto resolve (o olhinho esconde; fica salvo no navegador).
   const [showThemes, setShowThemes] = useStoredFlag(PUZZLE_THEMES_KEY, true);
-  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
-  /** Quantos lances da linha já estão no tabuleiro (o 1º é do adversário). */
-  const [step, setStep] = useState(0);
-  /** Errou ao menos uma vez (a tentativa já foi registrada como erro). */
-  const [failed, setFailed] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome>(null);
-  const [wrong, setWrong] = useState(false);
-  /** Mate alternativo aceito no último lance: posição final diferente da linha do Lichess. */
-  const [altEnd, setAltEnd] = useState<{ fen: string; uci: string } | null>(null);
   const [result, setResult] = useState<{ rating: number; delta: number; counted: boolean } | null>(null);
   const [stats, setStats] = useState<PuzzleStats | null>(null);
-  const [syncKey, setSyncKey] = useState(0);
   const [error, setError] = useState('');
-  const timers = useRef<number[]>([]);
-
-  const later = (fn: () => void, ms: number) => {
-    timers.current.push(window.setTimeout(fn, ms));
-  };
-  const clearTimers = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  };
 
   // Sem a chave, rating e histórico ficam só neste navegador (o servidor não grava nada).
   const guest = !getAccessKey();
@@ -66,22 +41,27 @@ export function PuzzlePage({ profile, route }: { profile: Profile; route: Route 
     else api.puzzleStats(profile.userId).then(setStats).catch(() => {});
   }, [guest, profile.userId]);
 
-  const start = useCallback((p: Puzzle) => {
-    clearTimers();
-    setPuzzle(p);
-    setStep(0);
-    setFailed(false);
-    setOutcome(null);
-    setWrong(false);
-    setAltEnd(null);
-    setResult(null);
-    later(() => setStep(1), OPPONENT_DELAY);
-  }, []);
+  const solver = usePuzzleSolver((puzzle, win) => {
+    if (guest) {
+      setResult(recordLocal(puzzle, win));
+      refreshStats();
+      return;
+    }
+    api
+      .puzzleAttempt(puzzle._id, profile.userId, win)
+      .then((r) => {
+        setResult(r);
+        refreshStats();
+      })
+      .catch((e) => setError((e as Error).message));
+  });
+  const { puzzle, start, step, failed, outcome, wrong, userColor, userTurn, orientation, fen, reveal } = solver;
 
   const loadNext = useCallback(
     (t = theme) => {
       setError('');
-      setPuzzle(null);
+      start(null);
+      setResult(null);
       api
         .nextPuzzle(guest ? { ...localQuery(), theme: t || undefined } : { userId: profile.userId, theme: t || undefined })
         .then(start)
@@ -96,95 +76,8 @@ export function PuzzlePage({ profile, route }: { profile: Profile; route: Route 
     if (id) api.getPuzzle(id).then(start).catch((e) => setError((e as Error).message));
     else loadNext();
     refreshStats();
-    return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  /** Posições e SAN de cada lance da solução. */
-  const line = useMemo(() => {
-    if (!puzzle) return null;
-    const chess = new Chess(puzzle.fen);
-    const fens = [puzzle.fen];
-    const sans: string[] = [];
-    for (const uci of puzzle.moves) {
-      sans.push(chess.move(parseUci(uci)).san);
-      fens.push(chess.fen());
-    }
-    return { fens, sans };
-  }, [puzzle]);
-
-  // Quem resolve é o lado que joga DEPOIS do lance do adversário.
-  const userColor = puzzle ? (new Chess(puzzle.fen).turn() === 'w' ? 'b' : 'w') : 'w';
-  const orientation: BoardColor = userColor === 'w' ? 'white' : 'black';
-  const total = puzzle?.moves.length ?? 0;
-  const userTurn = !!puzzle && !outcome && step % 2 === 1 && step < total;
-
-  const record = (win: boolean) => {
-    if (!puzzle) return;
-    if (guest) {
-      setResult(recordLocal(puzzle, win));
-      refreshStats();
-      return;
-    }
-    api
-      .puzzleAttempt(puzzle._id, profile.userId, win)
-      .then((r) => {
-        setResult(r);
-        refreshStats();
-      })
-      .catch((e) => setError((e as Error).message));
-  };
-
-  const onMove = (uci: string) => {
-    if (!puzzle || !line || !userTurn) return;
-    const chess = new Chess(line.fens[step]);
-    try {
-      chess.move(parseUci(uci));
-    } catch {
-      setSyncKey((k) => k + 1);
-      return;
-    }
-    const expected = puzzle.moves[step];
-    // Como no Lichess: qualquer mate vale, mesmo que não seja o lance da linha.
-    const mate = chess.isCheckmate();
-    if (uci !== expected && !mate) {
-      setWrong(true);
-      setSyncKey((k) => k + 1);
-      if (!failed) {
-        setFailed(true);
-        record(false);
-      }
-      return;
-    }
-    setWrong(false);
-    const next = step + 1;
-    if (uci !== expected) setAltEnd({ fen: chess.fen(), uci });
-    setStep(next);
-    if (next >= total || mate) {
-      setOutcome('solved');
-      if (!failed) record(true);
-      return;
-    }
-    later(() => setStep(next + 1), OPPONENT_DELAY / 2);
-  };
-
-  const reveal = () => {
-    if (!puzzle || outcome) return;
-    clearTimers();
-    if (!failed) {
-      setFailed(true);
-      record(false);
-    }
-    setWrong(false);
-    setOutcome('revealed');
-    for (let s = step + 1, i = 0; s <= total; s++, i++) {
-      const target = s;
-      later(() => setStep(target), 600 * (i + 1));
-    }
-  };
-
-  const playedSans = useMemo(() => (line ? line.sans.slice(0, step).map((san) => ({ san })) : []), [line, step]);
-  useMoveSound(playedSans, step - 1, outcome === 'solved' && !failed);
 
   const chooseTheme = (t: string) => {
     setTheme(t);
@@ -212,15 +105,13 @@ export function PuzzlePage({ profile, route }: { profile: Profile; route: Route 
       </Stack>
     );
 
-  if (!puzzle || !line)
+  if (!puzzle)
     return (
       <HStack gap="2" color="fg.muted">
         <Spinner size="sm" /> Carregando problema…
       </HStack>
     );
 
-  const fen = altEnd && outcome === 'solved' ? altEnd.fen : line.fens[Math.min(step, total)];
-  const lastUci = altEnd && outcome === 'solved' ? altEnd.uci : step > 0 ? puzzle.moves[step - 1] : undefined;
   const material = materialFromFen(fen);
   const opponent = userColor === 'w' ? 'b' : 'w';
   const sideName = userColor === 'w' ? 'brancas' : 'pretas';
@@ -238,10 +129,10 @@ export function PuzzlePage({ profile, route }: { profile: Profile; route: Route 
         fen={fen}
         orientation={orientation}
         movable={userTurn ? orientation : undefined}
-        lastMove={lastUci ? [lastUci.slice(0, 2), lastUci.slice(2, 4)] : undefined}
+        lastMove={solver.lastMove}
         check={new Chess(fen).inCheck()}
-        onMove={onMove}
-        syncKey={syncKey}
+        onMove={solver.onMove}
+        syncKey={solver.syncKey}
       />
       <Clock name={profile.name} userId={profile.userId} sub={`Você · ${sideName}`} active={userTurn} captured={capturedFor(material, userColor)} />
     </>
@@ -291,7 +182,7 @@ export function PuzzlePage({ profile, route }: { profile: Profile; route: Route 
             Solução
           </Heading>
           <Text fontFamily="mono" textStyle="sm">
-            {line.sans.slice(1).join(' ')}
+            {solver.sans.slice(1).join(' ')}
           </Text>
           <Button colorPalette="jade" size="lg" onClick={() => loadNext()}>
             Próximo problema <ArrowRight />

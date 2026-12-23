@@ -6,3 +6,5 @@ export * from './phases';
 export * from './uci';
 export * from './glicko';
 export * from './sandbox';
+export * from './mistakes';
+export * from './daily';

@@ -4,6 +4,12 @@ import {
   PUZZLE_START_RATING,
   branchTokens,
   playInSandbox,
+  scheduleMistake,
+  brasiliaDate,
+  dailyDone,
+  dailyPoints,
+  dailySummary,
+  mergeDaily,
   sandboxFen,
   selectInSandbox,
   startSandbox,
@@ -396,5 +402,67 @@ describe('sandbox da análise', () => {
     const c = branchTokens(-1, true, ['e5', 'Nf3']);
     expect(c.map((x) => x.number)).toEqual(['1...', '2.']);
     expect(branchTokens(-1, false, ['e4', 'e5']).map((x) => x.number)).toEqual(['1.', undefined]);
+  });
+});
+
+describe('scheduleMistake', () => {
+  const now = new Date('2026-12-23T12:00:00Z');
+  const days = (d: Date) => (+d - +now) / 86_400_000;
+  it('acertos seguidos voltam cada vez mais tarde, até um teto', () => {
+    let box = 0;
+    const waits: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const r = scheduleMistake(box, true, now);
+      box = r.box;
+      waits.push(days(r.dueAt));
+    }
+    expect(waits).toEqual([7, 21, 60, 180, 180, 180]);
+  });
+  it('errar recomeça a contagem e traz de volta logo', () => {
+    const r = scheduleMistake(3, false, now);
+    expect(r.box).toBe(0);
+    expect(days(r.dueAt)).toBe(2);
+  });
+});
+
+describe('desafio diário', () => {
+  it('o dia vira à meia-noite de Brasília, não à do UTC', () => {
+    expect(brasiliaDate(new Date('2026-12-24T02:59:59Z'))).toBe('2026-12-23');
+    expect(brasiliaDate(new Date('2026-12-24T03:00:00Z'))).toBe('2026-12-24');
+  });
+  const full = ['clean', 'error', 'revealed'] as const;
+  const history = (...days: string[]) => Object.fromEntries(days.map((d) => [d, [...full]]));
+  it('sequência: hoje incompleto não quebra; um dia pulado quebra', () => {
+    const today = '2027-01-01';
+    const streak = (...days: string[]) => dailySummary(history(...days), today).streak;
+    expect(streak()).toBe(0);
+    expect(streak('2027-01-01')).toBe(1);
+    expect(streak('2026-12-30', '2026-12-31')).toBe(2);
+    expect(streak('2026-12-31', '2027-01-01', '2026-12-30')).toBe(3);
+    expect(streak('2026-12-29', '2026-12-30')).toBe(0);
+    expect(dailySummary({ ...history('2026-12-31'), '2027-01-01': ['clean', null, null] }, today).streak).toBe(1);
+  });
+  it('guarda a melhor sequência e soma os pontos', () => {
+    const s = dailySummary(history('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-31'), '2027-01-01');
+    expect(s).toEqual({ points: 40, streak: 1, best: 3 });
+  });
+  it('pontos: cheio sem errar, metade depois de errar, zero no resto', () => {
+    expect(dailyPoints(['clean', 'clean', 'clean'])).toBe(60);
+    expect(dailyPoints(['retry', 'retry', 'retry'])).toBe(30);
+    expect(dailyPoints(['error', 'revealed', null])).toBe(0);
+    expect(dailyPoints(undefined)).toBe(0);
+  });
+  it('não dá para melhorar um resultado definitivo', () => {
+    expect(mergeDaily(null, 'clean')).toBe('clean');
+    expect(mergeDaily('error', 'clean')).toBe('retry');
+    expect(mergeDaily('error', 'revealed')).toBe('revealed');
+    expect(mergeDaily('revealed', 'clean')).toBe('revealed');
+    expect(mergeDaily('retry', 'clean')).toBe('retry');
+    expect(mergeDaily('clean', 'error')).toBe('clean');
+  });
+  it('só vale completo com os três tentados', () => {
+    expect(dailyDone([...full])).toBe(true);
+    expect(dailyDone(['clean', null, 'error'])).toBe(false);
+    expect(dailyDone(undefined)).toBe(false);
   });
 });

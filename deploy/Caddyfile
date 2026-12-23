@@ -20,4 +20,8 @@ chess.seudominio.com {
 	# Cache longo para os assets com hash e para o Stockfish WASM.
 	@assets path /assets/* /engine/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# A página aponta para os assets do último deploy: o navegador confere a cada visita (304 se não mudou).
+	@page path / /index.html
+	header @page Cache-Control "no-cache"
 }

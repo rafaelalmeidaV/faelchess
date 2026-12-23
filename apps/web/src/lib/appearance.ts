@@ -41,6 +41,11 @@ export const PIECE_SETS: { id: string; name: string; license: string }[] = [
   { id: 'fantasy', name: 'Fantasy', license: 'MIT' },
   { id: 'celtic', name: 'Celtic', license: 'MIT' },
   { id: 'spatial', name: 'Spatial', license: 'MIT' },
+  { id: 'rhosgfx', name: 'RhosGFX', license: 'CC0 1.0' },
+  { id: 'papercut', name: 'Papercut', license: 'CC BY 4.0' },
+  { id: 'kosal', name: 'Kosal', license: 'CC BY 4.0' },
+  { id: 'totoy', name: 'Totoy', license: 'CC BY 4.0' },
+  { id: 'firi', name: 'Firi', license: 'CC BY 4.0' },
 ];
 
 export const DEFAULT_APPEARANCE: Appearance = {

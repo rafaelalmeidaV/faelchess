@@ -16,6 +16,11 @@ Arquivos SVG copiados sem alteração de [lichess-org/lila](https://github.com/l
 | fantasy | [Maurizio Monge](https://github.com/maurimo/chess-art) | [MIT](https://github.com/maurimo/chess-art/blob/main/LICENSE) |
 | celtic | [Maurizio Monge](https://github.com/maurimo/chess-art) | [MIT](https://github.com/maurimo/chess-art/blob/main/LICENSE) |
 | spatial | [Maurizio Monge](https://github.com/maurimo/chess-art) | [MIT](https://github.com/maurimo/chess-art/blob/main/LICENSE) |
+| rhosgfx | [RhosGFX](https://rhosgfx.itch.io/vector-chess-pieces) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| papercut | [Nikolay Anzarov](https://nikoichu.itch.io/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| kosal | [Kosal Sen](https://github.com/philatype/kosal) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| totoy | [Kosal Sen](https://github.com/lichess-org/lila) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| firi | [James Faure](https://github.com/jfaure/Firi-pieceset) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Os conjuntos CC BY-NC-SA não podem ser usados comercialmente (este projeto é pessoal e sem fins lucrativos).
 
@@ -27,3 +32,5 @@ Os conjuntos CC BY-NC-SA não podem ser usados comercialmente (este projeto é p
 | [licenses/CC-BY-NC-SA-4.0.txt](licenses/CC-BY-NC-SA-4.0.txt) | california, staunty, maestro, cardinal, tatiana, icpieces |
 | [licenses/Apache-2.0-chessnut.txt](licenses/Apache-2.0-chessnut.txt) + [licenses/COPYRIGHT-chessnut.txt](licenses/COPYRIGHT-chessnut.txt) | chessnut |
 | [licenses/MIT-chess-art.txt](licenses/MIT-chess-art.txt) | fantasy, celtic, spatial (© Maurizio Monge) |
+| [licenses/CC0-1.0.txt](licenses/CC0-1.0.txt) | rhosgfx |
+| [licenses/CC-BY-4.0.txt](licenses/CC-BY-4.0.txt) | papercut (© Nikolay Anzarov), kosal e totoy (© Kosal Sen), firi (© James Faure) |

@@ -2,13 +2,14 @@ import { formatEval, playUci, type Mistake, type MistakeStats } from '@faelchess
 import { Chess } from 'chess.js';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
-import { ArrowRight, Check, KeyRound, Lightbulb, X } from 'lucide-react';
+import { ArrowRight, KeyRound, Lightbulb } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Flex, HStack, Stack } from 'styled-system/jsx';
+import { Box, HStack, Stack } from 'styled-system/jsx';
 import { Board, type BoardColor } from '../components/Board';
 import { Clock } from '../components/Clock';
 import { GameLayout } from '../components/GameLayout';
 import { Muted, Panel } from '../components/kit';
+import { HIT_MOODS, MISS_MOODS, MascotSays } from '../components/Mascot';
 import { Alert, Button, Heading, Link, Spinner, Text } from '../components/ui';
 import { api } from '../lib/api';
 import { capturedFor, materialFromFen } from '../lib/material';
@@ -55,7 +56,10 @@ function Trainer({ profile }: { profile: Profile }) {
   const [outcome, setOutcome] = useState<'solved' | 'revealed' | null>(null);
   const [failed, setFailed] = useState(false);
   const [dueAt, setDueAt] = useState('');
-  const { prepare, isGood } = useMistakeJudge();
+  const [brilliant, setBrilliant] = useState(false);
+  /** Quantas respostas já houve: escolhe a próxima cara do mascote. */
+  const [hits, setHits] = useState(0);
+  const { prepare, isGood, isBrilliant } = useMistakeJudge();
   // Posição atual fora do closure: descarta respostas que chegam depois de trocar de posição ou sair.
   const current = useRef<Mistake | null>(null);
 
@@ -72,6 +76,7 @@ function Trainer({ profile }: { profile: Profile }) {
       setChecking(false);
       setWrong(null);
       setOutcome(null);
+      setBrilliant(false);
       setFailed(false);
       setDueAt('');
       if (m) void prepare(m.fen).catch(() => {});
@@ -126,6 +131,10 @@ function Trainer({ profile }: { profile: Profile }) {
     }
     if (good) {
       setOutcome('solved');
+      setHits((n) => n + 1);
+      void isBrilliant(m.fen, uci, m.ply)
+        .then((b) => b && current.current === m && setBrilliant(true))
+        .catch(() => {});
       if (!failed) record(m, true);
       return;
     }
@@ -176,14 +185,16 @@ function Trainer({ profile }: { profile: Profile }) {
       <Stack gap="4" maxW="lg">
         {errorBox || (
           <Panel gap="2">
-            <Heading as="h2" textStyle="lg">
-              {stats?.total ? 'Tudo em dia' : 'Nenhuma posição ainda'}
-            </Heading>
-            <Muted>
-              {stats?.total
-                ? `Você já passou pelas ${stats.total} posições.${stats.nextDueAt ? ` A próxima volta em ${day(stats.nextDueAt)}.` : ''}`
-                : 'Quando uma partida sua for analisada e tiver peça entregue, a posição aparece aqui.'}
-            </Muted>
+            <MascotSays mood={stats?.total ? 'happy' : 'idle'} speech="empty">
+              <Heading as="h2" textStyle="lg">
+                {stats?.total ? 'Tudo em dia!' : 'Nenhuma posição ainda'}
+              </Heading>
+              <Muted>
+                {stats?.total
+                  ? `Você já passou pelas ${stats.total} posições.${stats.nextDueAt ? ` A próxima volta em ${day(stats.nextDueAt)}.` : ''}`
+                  : 'Quando uma partida sua for analisada e tiver peça entregue, a posição aparece aqui.'}
+              </Muted>
+            </MascotSays>
           </Panel>
         )}
         <Box>
@@ -230,18 +241,12 @@ function Trainer({ profile }: { profile: Profile }) {
       {errorBox}
       {outcome ? (
         <Panel gap="3" borderColor={outcome === 'solved' ? 'jade.7' : undefined}>
-          {outcome === 'solved' ? (
-            <HStack gap="2" color="jade.11">
-              <Check />
-              <Heading as="h3" textStyle="lg" color="jade.11">
-                {failed ? 'Achou (depois de errar)' : 'Desta vez você acertou!'}
-              </Heading>
-            </HStack>
-          ) : (
-            <Heading as="h3" textStyle="lg">
-              Resposta
+          <MascotSays mood={outcome === 'revealed' ? 'idle' : brilliant ? 'brilliant' : HIT_MOODS[(hits - 1) % HIT_MOODS.length]} speech={brilliant ? 'brilliant' : outcome}>
+            <Heading as="h3" textStyle="md" color={outcome === 'solved' ? 'jade.11' : undefined}>
+              {outcome === 'revealed' ? 'O lance era este' : brilliant ? 'Lance brilhante!!' : failed ? 'Achou! Errar faz parte' : 'Desta vez você acertou!'}
             </Heading>
-          )}
+            {outcome === 'revealed' && <Muted>A seta verde é o melhor lance. A vermelha é o que você jogou.</Muted>}
+          </MascotSays>
           <Stack gap="1.5">
             {tried && tried.uci !== mistake.bestMove && <Answer label="Seu lance agora" san={moveLabel(mistake, tried.san)} />}
             <Answer label="Melhor lance" san={moveLabel(mistake, mistake.bestMoveSan)} value={formatEval(mistake.evalBefore)} color="jade.11" />
@@ -253,35 +258,29 @@ function Trainer({ profile }: { profile: Profile }) {
       ) : (
         <Panel gap="3" borderColor={wrong ? 'red.7' : undefined}>
           {checking ? (
-            <HStack gap="2">
-              <Spinner size="sm" />
-              <Text>Conferindo {tried?.san}…</Text>
-            </HStack>
+            <MascotSays mood="thinking" speech="checking">
+              <Text>Deixa eu conferir {tried?.san}…</Text>
+            </MascotSays>
           ) : wrong ? (
-            <HStack gap="2" color="red.11">
-              <X />
-              <Stack gap="0">
-                <Heading as="h3" textStyle="md" color="red.11">
-                  {wrong.same ? `${wrong.san} foi o erro da partida` : `${wrong.san} não resolve`}
-                </Heading>
-                <Text textStyle="sm" color="fg.muted">
-                  Tente outro lance.
-                </Text>
-              </Stack>
-            </HStack>
+            <MascotSays mood={MISS_MOODS[(syncKey - 1) % MISS_MOODS.length]} speech={`wrong-${syncKey}`}>
+              <Heading as="h3" textStyle="md" color="red.11">
+                {wrong.same ? `${wrong.san} foi o erro da partida` : `${wrong.san} não resolve`}
+              </Heading>
+              <Muted>Tente outro lance.</Muted>
+            </MascotSays>
           ) : (
-            <Stack gap="0">
+            <MascotSays speech={`${mistake.gameId}-${mistake.ply}`}>
               <Heading as="h3" textStyle="md">
                 Aqui você entregou material
               </Heading>
-              <Muted>Encontre um lance bom para as {sideName}. Não precisa ser o melhor de todos.</Muted>
-            </Stack>
+              <Muted>Encontre um lance bom para as {sideName}. Não precisa ser o melhor.</Muted>
+            </MascotSays>
           )}
-          <Flex gap="2" flexWrap="wrap">
+          <Box>
             <Button variant="surface" onClick={reveal} disabled={checking || loading}>
               <Lightbulb /> Ver resposta
             </Button>
-          </Flex>
+          </Box>
         </Panel>
       )}
 

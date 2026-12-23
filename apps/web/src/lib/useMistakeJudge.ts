@@ -1,4 +1,4 @@
-import { LOSS_THRESHOLDS, boardOutcome, playUci, terminalEval, winPctFor, type PvLine } from '@faelchess/shared';
+import { LOSS_THRESHOLDS, boardOutcome, classifyMove, playUci, terminalEval, winPctFor, type PvLine } from '@faelchess/shared';
 import { Chess } from 'chess.js';
 import { useCallback, useEffect, useRef } from 'react';
 import { BrowserEngine } from './engine';
@@ -50,5 +50,18 @@ export function useMistakeJudge() {
     [prepare],
   );
 
-  return { prepare, isGood };
+  /** Lance brilhante, pela mesma regra da análise. Só enfeita a resposta: na dúvida, não é. */
+  const isBrilliant = useCallback(
+    async (fen: string, uci: string, ply: number): Promise<boolean> => {
+      const chess = new Chess(fen);
+      if (!playUci(chess, uci) || chess.isGameOver()) return false;
+      const lines = await prepare(fen);
+      const after = (await engine.current!.analyse(chess.fen(), DEPTH, 1))[0];
+      if (!lines[0] || !after) return false;
+      return classifyMove({ fenBefore: fen, playedUci: uci, ply, linesBefore: lines, evalAfter: after.eval, lineAfter: after.pv }).classification === 'brilliant';
+    },
+    [prepare],
+  );
+
+  return { prepare, isGood, isBrilliant };
 }

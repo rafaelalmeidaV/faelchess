@@ -412,3 +412,88 @@ html[data-xmas='on'] .glass-scope .panel {
     background-color: rgba(12, 42, 25, 0.62);
   }
 }
+
+/* Mascote: anda de pixel em pixel (steps), como num jogo antigo. */
+.mascot {
+  display: block;
+  overflow: visible;
+}
+.mascot-body {
+  animation: mascot-bob 1.6s steps(1) infinite;
+}
+.mascot-dizzy .mascot-body {
+  animation: mascot-sway 0.8s steps(1) infinite;
+}
+.mascot-shocked .mascot-body {
+  animation: mascot-shake 0.16s steps(1) 5, mascot-bob 1.6s steps(1) 0.8s infinite;
+}
+.mascot-brilliant .mascot-body {
+  animation: mascot-hop 0.6s steps(1) infinite;
+}
+.mascot-spark {
+  animation: mascot-spark 0.8s steps(1) infinite;
+}
+:is(.mascot-happy, .mascot-wink, .mascot-cool) .mascot-body {
+  animation: mascot-hop 0.6s steps(1) 4, mascot-bob 1.6s steps(1) 2.4s infinite;
+}
+.mascot-lids {
+  opacity: 0;
+  animation: mascot-blink 4.2s steps(1) infinite;
+}
+.mascot-mouth {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: mascot-talk 0.24s steps(1) 6;
+}
+.mascot-bubble {
+  position: relative;
+  border: 1px solid var(--colors-gray-a6);
+  border-radius: 10px;
+  background: var(--colors-gray-a3);
+}
+.mascot-bubble::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: solid var(--colors-gray-a6);
+  border-width: 0 0 1px 1px;
+  background: linear-gradient(45deg, var(--colors-gray-a3) 50%, transparent 50%);
+  transform: rotate(45deg);
+}
+@keyframes mascot-bob {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-1px); }
+}
+@keyframes mascot-hop {
+  0%, 100% { transform: none; }
+  25%, 75% { transform: translateY(-1px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes mascot-sway {
+  0%, 50%, 100% { transform: none; }
+  25% { transform: translateX(-1px); }
+  75% { transform: translateX(1px); }
+}
+@keyframes mascot-shake {
+  0%, 100% { transform: translateX(-1px); }
+  50% { transform: translateX(1px); }
+}
+@keyframes mascot-spark {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+@keyframes mascot-blink {
+  0%, 100% { opacity: 0; }
+  94% { opacity: 1; }
+  98% { opacity: 0; }
+}
+@keyframes mascot-talk {
+  0%, 100% { transform: none; }
+  50% { transform: scaleY(2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot .mascot-body, .mascot-lids, .mascot-mouth, .mascot-spark { animation: none; }
+}

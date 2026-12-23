@@ -2,6 +2,7 @@ import { CLASSIFICATION_LABELS_PT, CLASSIFICATION_SYMBOLS, type Classification }
 import type { ReactNode } from 'react';
 import { Box, HStack, Stack, Wrap } from 'styled-system/jsx';
 import { CLS_COLORS } from '../lib/labels';
+import { Mascot } from './Mascot';
 import { Badge, Text } from './ui';
 
 const TOP = ['best', 'great', 'brilliant'];
@@ -73,6 +74,11 @@ export function MoveFeedback({
             </Text>
           )}
         </Stack>
+        {cls === 'brilliant' && (
+          <Box ml="auto" mr="2" flexShrink="0">
+            <Mascot key={title} mood="brilliant" size={48} />
+          </Box>
+        )}
       </HStack>
       {best && !TOP.includes(cls) && <Box textStyle="sm" color="fg.muted">{best}</Box>}
       {extra}

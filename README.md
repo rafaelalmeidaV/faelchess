@@ -205,6 +205,16 @@ E este comando registra o worker no pm2 com prioridade baixa (rode de dentro de 
 pm2 start dist/main.js --name faelchess-worker --node-args="--env-file=.env" && pm2 save
 ```
 
+### Túnel pela VM (IP de casa que muda)
+
+O Atlas só aceita IPs liberados em *Network Access*, e o IP de casa muda. Por isso o worker acessa o banco por um túnel SSH (SOCKS) até a VM Oracle, que só repassa os dados. O serviço é `deploy/faelchess-tunnel.user.service`, com uma chave autorizada na VM apenas para a porta 27017, e a `MONGODB_URI` do worker termina com `&proxyHost=127.0.0.1&proxyPort=27080`.
+
+Este comando mostra se o túnel e o worker estão de pé:
+
+```bash
+systemctl --user status faelchess-tunnel faelchess-worker
+```
+
 ## MCP server
 
 Este comando compila o MCP server:

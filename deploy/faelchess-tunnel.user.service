@@ -1,0 +1,14 @@
+# Tunel SSH ate a VM Oracle: o worker acessa o MongoDB Atlas pelo IP da VM, porque o IP de casa muda.
+# Troque usuario@ip-da-vm antes de copiar para ~/.config/systemd/user/faelchess-tunnel.service.
+[Unit]
+Description=faelchess tunnel (SOCKS para o MongoDB Atlas via VM Oracle)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ssh -F /dev/null -N -D 127.0.0.1:27080 -i %h/.ssh/faelchess_tunnel -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=%h/.ssh/faelchess_tunnel_known_hosts -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 usuario@ip-da-vm
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target

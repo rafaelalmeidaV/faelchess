@@ -4,6 +4,7 @@ import { css } from 'styled-system/css';
 import { Box, Container, HStack } from 'styled-system/jsx';
 import { hstack } from 'styled-system/patterns';
 import { SideNav, type NavItem } from './components/SideNav';
+import { Snow } from './components/Snow';
 import { Alert, Button, Toaster } from './components/ui';
 import { GamePage } from './pages/GamePage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -109,10 +110,11 @@ export function App() {
         </Container>
       )}
       <Box style={{ marginLeft: 'var(--sidenav-w)' }} transition="margin-left 0.18s ease">
-        <Container as="main" className="glass-scope" maxW="8xl" pt={{ base: '3', md: '4' }} pb={{ base: '6', md: '8' }} px={{ base: '3', md: '6' }}>
+        <Container as="main" className="glass-scope" maxW="8xl" pt={{ base: '3', md: '4' }} pb={{ base: '16', md: '8' }} px={{ base: '3', md: '6' }}>
           {page}
         </Container>
       </Box>
+      <Snow />
       <Toaster />
     </div>
   );

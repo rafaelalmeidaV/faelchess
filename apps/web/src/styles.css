@@ -384,3 +384,31 @@
     }
   }
 }
+
+/* Natal (botão do floco de neve): troca o marrom do fundo por verde de árvore. Fica depois do vidro para ganhar dele. */
+html[data-xmas='on'] body {
+  background: #0b2416;
+}
+html[data-xmas='on'] .glass-surface,
+html[data-xmas='on'] .glass-scope .panel {
+  background-color: #10301f;
+}
+@media (min-width: 900px) {
+  html[data-xmas='on'][data-glass='on'] {
+    background: #07190f;
+  }
+  html[data-xmas='on'][data-glass='on'] body {
+    background: transparent;
+  }
+  html[data-xmas='on'][data-glass='on'] body::before {
+    background:
+      radial-gradient(55vmax 45vmax at 14% 6%, rgba(46, 140, 78, 0.38), transparent 64%),
+      radial-gradient(50vmax 42vmax at 88% 22%, rgba(24, 104, 56, 0.42), transparent 64%),
+      radial-gradient(48vmax 40vmax at 50% 100%, rgba(38, 122, 66, 0.32), transparent 64%),
+      #07190f;
+  }
+  html[data-xmas='on'][data-glass='on'] .glass-surface,
+  html[data-xmas='on'][data-glass='on'] .glass-scope .panel {
+    background-color: rgba(12, 42, 25, 0.62);
+  }
+}

@@ -43,18 +43,20 @@ export const button = defineRecipe({
         },
       },
       surface: {
-        bg: 'colorPalette.surface.bg',
+        // Transparente, como os cartões: o fundo opaco do tema virava um bloco preto sobre os painéis.
+        bg: 'colorPalette.a2',
         borderWidth: '1px',
         borderColor: 'colorPalette.surface.border',
         color: 'colorPalette.surface.fg',
         _hover: {
+          bg: 'colorPalette.a3',
           borderColor: 'colorPalette.surface.border.hover',
         },
         _active: {
-          bg: 'colorPalette.surface.bg.active',
+          bg: 'colorPalette.a4',
         },
         _on: {
-          bg: 'colorPalette.surface.bg.active',
+          bg: 'colorPalette.a4',
         },
       },
       subtle: {

@@ -40,7 +40,7 @@ function newFlake(w: number, h: number, anywhere: boolean): Flake {
 }
 
 function drawFlake(ctx: CanvasRenderingContext2D, f: Flake, t: number) {
-  const x = f.x + Math.sin(t * 0.6 + f.phase) * f.sway;
+  const x = swayX(f, t);
   ctx.globalAlpha = f.alpha;
   ctx.beginPath();
   if (f.star) {
@@ -57,6 +57,59 @@ function drawFlake(ctx: CanvasRenderingContext2D, f: Flake, t: number) {
   }
 }
 
+/** Largura de cada coluna do monte de neve, em pixels. */
+const COL = 3;
+/** Alcance de um floco que pousa, em colunas para cada lado. */
+const SPREAD = 7;
+
+/**
+ * Neve acumulada embaixo da tela. Cada coluna tem um teto (ondulado, para o monte não ficar reto) e
+ * cresce cada vez mais devagar perto dele: pode ficar ligado para sempre sem encher a tela.
+ */
+class SnowBank {
+  private heights = new Float32Array(0);
+  private limits = new Float32Array(0);
+  private readonly seed = Math.random() * 100;
+
+  resize(w: number) {
+    const n = Math.ceil(w / COL) + 1;
+    if (n === this.heights.length) return;
+    const old = this.heights;
+    this.heights = Float32Array.from({ length: n }, (_, i) => (old.length ? old[Math.floor((i * old.length) / n)] : 0));
+    const base = w < 600 ? 22 : 32;
+    this.limits = Float32Array.from({ length: n }, (_, i) => {
+      const x = i * COL + this.seed * 50;
+      return base * (1 + 0.28 * Math.sin(x / 130) + 0.16 * Math.sin(x / 47 + 1));
+    });
+  }
+
+  heightAt(x: number): number {
+    return this.heights[Math.max(0, Math.min(this.heights.length - 1, Math.round(x / COL)))] ?? 0;
+  }
+
+  land(x: number, r: number) {
+    const center = Math.round(x / COL);
+    for (let d = -SPREAD; d <= SPREAD; d++) {
+      const i = center + d;
+      if (i < 0 || i >= this.heights.length) continue;
+      const bump = r * 0.9 * (0.5 + 0.5 * Math.cos((Math.PI * d) / (SPREAD + 1)));
+      this.heights[i] += bump * Math.max(0, 1 - this.heights[i] / this.limits[i]);
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    ctx.globalAlpha = 0.82;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let i = 0; i < this.heights.length; i++) ctx.lineTo(i * COL, h - this.heights[i]);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+const swayX = (f: Flake, t: number) => f.x + Math.sin(t * 0.6 + f.phase) * f.sway;
+
 /** Neve num canvas só, atrás de tudo: nunca passa na frente do tabuleiro. Para sozinha com a aba escondida. */
 function SnowCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -68,6 +121,7 @@ function SnowCanvas() {
     let w = 0;
     let h = 0;
     let flakes: Flake[] = [];
+    const bank = new SnowBank();
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth;
@@ -77,6 +131,7 @@ function SnowCanvas() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
+      bank.resize(w);
       const count = Math.min(140, Math.round((w * h) / 9000));
       flakes = Array.from({ length: count }, (_, i) => flakes[i] ?? newFlake(w, h, true));
     };
@@ -92,9 +147,14 @@ function SnowCanvas() {
       ctx.clearRect(0, 0, w, h);
       for (let i = 0; i < flakes.length; i++) {
         flakes[i].y += flakes[i].fall * dt;
-        if (flakes[i].y > h + 12) flakes[i] = newFlake(w, h, false);
+        const x = swayX(flakes[i], now / 1000);
+        if (flakes[i].y >= h - bank.heightAt(x)) {
+          bank.land(x, flakes[i].r);
+          flakes[i] = newFlake(w, h, false);
+        }
         drawFlake(ctx, flakes[i], now / 1000);
       }
+      bank.draw(ctx, w, h);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -136,6 +196,8 @@ function SnowToggle() {
         bottom={{ base: '3', md: '5' }}
         zIndex="docked"
         borderRadius="full"
+        // Flutua sobre o conteúdo: o desfoque mantém o ícone legível com o fundo transparente.
+        backdropFilter="blur(10px)"
       >
         <Snowflake />
       </IconButton>

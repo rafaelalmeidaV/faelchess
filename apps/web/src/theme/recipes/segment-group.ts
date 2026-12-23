@@ -8,7 +8,7 @@ export const segmentGroup = defineSlotRecipe({
     root: {
       bg: {
         _light: 'gray.2',
-        _dark: 'gray.1',
+        _dark: 'gray.a2',
       },
       borderRadius: 'l3',
       boxShadow: 'inset 0 0 0px 1px var(--shadow-color)',
@@ -73,7 +73,7 @@ export const segmentGroup = defineSlotRecipe({
     indicator: {
       bg: {
         _light: 'white',
-        _dark: 'gray.2',
+        _dark: 'gray.a4',
       },
       borderWidth: '1px',
       borderColor: 'gray.surface.border',

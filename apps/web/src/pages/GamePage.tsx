@@ -17,7 +17,7 @@ import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, RefreshCw, Repeat2, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Divider, Flex, Grid, HStack } from 'styled-system/jsx';
+import { Box, Divider, Flex, HStack } from 'styled-system/jsx';
 import { Board, type BoardColor } from '../components/Board';
 import { Clock } from '../components/Clock';
 import { EvalGraph } from '../components/EvalGraph';
@@ -54,7 +54,8 @@ function EvalBar({ value, orientation }: { value?: Eval; orientation: BoardColor
   );
 }
 
-export function GamePage({ id, profile }: { id: string; profile: Profile }) {
+/** `ply` abre a partida já naquele lance (link vindo de "Meus erros"). */
+export function GamePage({ id, profile, ply }: { id: string; profile: Profile; ply?: number }) {
   const [game, setGame] = useState<Game | null>(null);
   const [error, setError] = useState('');
   const [index, setIndex] = useState(-1);
@@ -102,9 +103,9 @@ export function GamePage({ id, profile }: { id: string; profile: Profile }) {
     void load().then((g) => {
       if (!g) return;
       setOrientation(g.black.userId === profile.userId && g.white.userId !== profile.userId ? 'black' : 'white');
-      setIndex(g.moves.length - 1);
+      setIndex(ply && ply <= g.moves.length ? ply - 1 : g.moves.length - 1);
     });
-  }, [load, profile.userId]);
+  }, [load, profile.userId, ply]);
 
   // Enquanto o worker não termina, consulta de novo a cada 4 s.
   useEffect(() => {
@@ -221,23 +222,24 @@ export function GamePage({ id, profile }: { id: string; profile: Profile }) {
   const num = (v: number | null | undefined) => (typeof v === 'number' ? v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '–');
   const cell = { textAlign: 'center', w: '16', px: '1' } as const;
 
-  const navButtons = (
-    <HStack gap="2" justify="center" flexWrap="wrap">
-      <IconButton variant="outline" aria-label="Início" title="Início (Home)" onClick={() => go(-1)}>
+  // Sempre embaixo do tabuleiro, que não se mexe: o mouse fica em cima da seta de um lance para outro.
+  const navButtons = (size: 'sm' | 'md') => (
+    <HStack gap={size === 'sm' ? '1.5' : '2'} justify="center" flexShrink="0">
+      <IconButton size={size} variant="outline" aria-label="Início" title="Início (Home)" onClick={() => go(-1)}>
         <ChevronsLeft />
       </IconButton>
-      <IconButton variant="outline" aria-label="Anterior" title="Anterior (←)" onClick={() => go((i) => Math.max(-1, i - 1))}>
+      <IconButton size={size} variant="outline" aria-label="Anterior" title="Anterior (←)" onClick={() => go((i) => Math.max(-1, i - 1))}>
         <ChevronLeft />
       </IconButton>
-      <IconButton variant="outline" aria-label="Próximo" title="Próximo (→)" onClick={() => go((i) => Math.min(n - 1, i + 1))}>
+      <IconButton size={size} variant="outline" aria-label="Próximo" title="Próximo (→)" onClick={() => go((i) => Math.min(n - 1, i + 1))}>
         <ChevronRight />
       </IconButton>
-      <IconButton variant="outline" aria-label="Fim" title="Fim (End)" onClick={() => go(n - 1)}>
+      <IconButton size={size} variant="outline" aria-label="Fim" title="Fim (End)" onClick={() => go(n - 1)}>
         <ChevronsRight />
       </IconButton>
-      <Button variant="outline" title="Virar (f)" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}>
-        <Repeat2 /> Virar
-      </Button>
+      <IconButton size={size} variant="outline" aria-label="Virar o tabuleiro" title="Virar o tabuleiro (f)" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}>
+        <Repeat2 />
+      </IconButton>
     </HStack>
   );
 
@@ -265,8 +267,8 @@ export function GamePage({ id, profile }: { id: string; profile: Profile }) {
           shapes={sandbox ? sandboxShapes : shapes}
         />
       </HStack>
-      <Clock name={withRating(orientation === 'white' ? game.white : game.black)} userId={(orientation === 'white' ? game.white : game.black).userId} active={false} captured={capturedFor(material, bottomColor)} />
-      <Box hideFrom="lg">{navButtons}</Box>
+      <Clock name={withRating(orientation === 'white' ? game.white : game.black)} userId={(orientation === 'white' ? game.white : game.black).userId} active={false} captured={capturedFor(material, bottomColor)} end={<Box hideBelow="lg">{navButtons('sm')}</Box>} />
+      <Box hideFrom="lg">{navButtons('md')}</Box>
     </>
   );
 
@@ -306,149 +308,80 @@ export function GamePage({ id, profile }: { id: string; profile: Profile }) {
         )}
       </Panel>
 
-      {/* Lado a lado só quando cabem (~250px cada); com o menu lateral expandido a coluna fica estreita e empilha. */}
-      <Grid gridTemplateColumns={analysis ? 'repeat(auto-fit, minmax(250px, 1fr))' : '1fr'} gap="4" alignItems="start">
-        {analysis && (
-          <Panel gap="0" px="4" py="3">
-            <Table.Root variant="plain" css={{ '& td, & th': { py: '1', px: '1' } }}>
-              <Table.Head>
-                <Table.Row>
-                  <Table.Header />
-                  {players.map(({ side, p }) => (
-                    <Table.Header key={side} {...cell} color="fg.default" fontWeight="bold" textStyle="xs" truncate maxW="16">
-                      {shortName(p)}
-                    </Table.Header>
-                  ))}
-                </Table.Row>
-              </Table.Head>
-              <Table.Body>
-                <Table.Row>
-                  <Table.Cell fontWeight="semibold">Precisão</Table.Cell>
-                  {players.map(({ side }) => (
-                    <Table.Cell key={side} {...cell} textStyle="xl" fontWeight="bold">
-                      {num(analysis.accuracy[side])}
-                    </Table.Cell>
-                  ))}
-                </Table.Row>
-                {(['opening', 'middlegame', 'endgame'] as const).map((ph) => (
-                  <Table.Row key={ph} color="fg.muted">
-                    <Table.Cell textStyle="xs">{PHASE_PT[ph]}</Table.Cell>
-                    {players.map(({ side }) => (
-                      <Table.Cell key={side} {...cell} textStyle="xs">
-                        {num(analysis.phaseAccuracy?.[ph]?.[side])}
-                      </Table.Cell>
-                    ))}
-                  </Table.Row>
-                ))}
-                {CLASSIFICATIONS.map((c, i) => (
-                  <Table.Row key={c} borderTopWidth={i === 0 ? '1px' : undefined}>
-                    <Table.Cell>
-                      <HStack gap="0">
-                        <span className={`chip cls-bg-${c}`} />
-                        {CLASSIFICATION_LABELS_PT[c]}
-                      </HStack>
-                    </Table.Cell>
-                    {players.map(({ side }) => (
-                      <Table.Cell key={side} {...cell} fontWeight="semibold" color={analysis.counts[side][c] ? 'fg.default' : 'fg.subtle'}>
-                        {analysis.counts[side][c]}
-                      </Table.Cell>
-                    ))}
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Root>
-          </Panel>
-        )}
-
-        {sandbox ? (
-          sbCurrent && (
-            <MoveFeedback
-              cls={sbCurrent.classification}
-              title={sandboxMoveLabel(sandbox, sandbox.cursor)}
-              subtitle={
-                <>
-                  {formatEval(sbCurrent.evalAfter)} · precisão {sbCurrent.accuracy} · sandbox
-                </>
-              }
-              best={
-                sbCurrent.bestMoveSan && (
-                  <>
-                    Melhor era <San>{sbCurrent.bestMoveSan}</San> ({formatEval(sbCurrent.bestEval)}) · perdeu {sbCurrent.winPctLoss}%
-                  </>
-                )
-              }
-              tags={(sbCurrent.tags ?? []).map((t) => TAG_PT[t] ?? t)}
-            />
-          )
-        ) : move?.classification ? (
+      {/* O que se usa ao estudar vem primeiro; o resumo da partida, que não muda de lance para lance, por último. */}
+      {sandbox ? (
+        sbCurrent ? (
           <MoveFeedback
-            cls={move.classification}
-            action={(() => {
-              // Só o lance brilhante de quem está vendo a partida (é o nome e a foto dessa pessoa que saem na imagem).
-              const mover = move.color === 'w' ? game.white : game.black;
-              if (move.classification !== 'brilliant' || !mover.userId || mover.userId !== profile.userId) return undefined;
-              return (
-                <MoveCardButton
-                  fenAfter={move.fenAfter}
-                  uci={move.uci}
-                  san={move.san}
-                  orientation={move.color === 'w' ? 'white' : 'black'}
-                  name={mover.name}
-                  userId={mover.userId}
-                />
-              );
-            })()}
-            title={`${Math.ceil(move.ply / 2)}${move.color === 'w' ? '.' : '...'} ${move.san}`}
+            fixed
+            cls={sbCurrent.classification}
+            title={sandboxMoveLabel(sandbox, sandbox.cursor)}
             subtitle={
               <>
-                {formatEval(move.evalAfter)} · precisão {move.accuracy}
-                {move.phase && ` · ${PHASE_PT[move.phase]}`}
-                {move.timeSpentMs !== undefined && ` · ${(move.timeSpentMs / 1000).toFixed(1)} s`}
+                {formatEval(sbCurrent.evalAfter)} · precisão {sbCurrent.accuracy} · sandbox
               </>
             }
             best={
-              move.bestMoveSan && (
+              sbCurrent.bestMoveSan && (
                 <>
-                  Melhor era <San>{move.bestMoveSan}</San> ({formatEval(move.bestEval)}) · perdeu {move.winPctLoss}%
-                  <Box mt="1" fontFamily="mono" textStyle="xs" color="fg.subtle">
-                    {uciLineToSan(move.fenBefore, move.bestLine ?? [], 8).join(' ')}
-                  </Box>
+                  Melhor era <San>{sbCurrent.bestMoveSan}</San> ({formatEval(sbCurrent.bestEval)}) · perdeu {sbCurrent.winPctLoss}%
                 </>
               )
             }
-            tags={(move.tags ?? []).map((t) => TAG_PT[t] ?? t)}
+            tags={(sbCurrent.tags ?? []).map((t) => TAG_PT[t] ?? t)}
           />
         ) : (
-          analysis && (
-            <Panel>
-              <Muted>Escolha um lance na lista ou no gráfico para ver a avaliação dele.</Muted>
-            </Panel>
-          )
-        )}
-      </Grid>
-
-      {status === 'done' && (
-        <Panel gap="2">
-          <HStack justify="space-between">
-            <Muted>Vantagem ao longo da partida</Muted>
-            {move && (
-              <Muted>
-                Lance {Math.ceil(move.ply / 2)} · {formatEval(move.evalAfter)}
-              </Muted>
-            )}
-          </HStack>
-          <EvalGraph
-            points={graphPoints}
-            current={index}
-            onSelect={go}
-          />
-        </Panel>
+          <Panel h={{ lg: '48' }}>
+            <Muted>{sbThinking ? 'Analisando o seu lance…' : 'Sem avaliação para este lance.'}</Muted>
+          </Panel>
+        )
+      ) : move?.classification ? (
+        <MoveFeedback
+          fixed
+          cls={move.classification}
+          action={(() => {
+            // Só o lance brilhante de quem está vendo a partida (é o nome e a foto dessa pessoa que saem na imagem).
+            const mover = move.color === 'w' ? game.white : game.black;
+            if (move.classification !== 'brilliant' || !mover.userId || mover.userId !== profile.userId) return undefined;
+            return (
+              <MoveCardButton
+                fenAfter={move.fenAfter}
+                uci={move.uci}
+                san={move.san}
+                orientation={move.color === 'w' ? 'white' : 'black'}
+                name={mover.name}
+                userId={mover.userId}
+              />
+            );
+          })()}
+          title={`${Math.ceil(move.ply / 2)}${move.color === 'w' ? '.' : '...'} ${move.san}`}
+          subtitle={
+            <>
+              {formatEval(move.evalAfter)} · precisão {move.accuracy}
+              {move.phase && ` · ${PHASE_PT[move.phase]}`}
+              {move.timeSpentMs !== undefined && ` · ${(move.timeSpentMs / 1000).toFixed(1)} s`}
+            </>
+          }
+          best={
+            move.bestMoveSan && (
+              <>
+                Melhor era <San>{move.bestMoveSan}</San> ({formatEval(move.bestEval)}) · perdeu {move.winPctLoss}%
+                <Box mt="1" fontFamily="mono" textStyle="xs" color="fg.subtle" truncate title={uciLineToSan(move.fenBefore, move.bestLine ?? [], 12).join(' ')}>
+                  {uciLineToSan(move.fenBefore, move.bestLine ?? [], 8).join(' ')}
+                </Box>
+              </>
+            )
+          }
+          tags={(move.tags ?? []).map((t) => TAG_PT[t] ?? t)}
+        />
+      ) : (
+        analysis && (
+          <Panel h={{ lg: '48' }}>
+            <Muted>Escolha um lance na lista ou no gráfico para ver a avaliação dele.</Muted>
+          </Panel>
+        )
       )}
 
       <Panel p="2" gap="2">
-        <Box hideBelow="lg" pt="1">
-          {navButtons}
-        </Box>
         <MoveList
           moves={moves}
           current={index}
@@ -510,6 +443,76 @@ export function GamePage({ id, profile }: { id: string; profile: Profile }) {
           </Flex>
         </Flex>
       </Panel>
+
+      {status === 'done' && (
+        <Panel gap="2">
+          <HStack justify="space-between">
+            <Muted>Vantagem ao longo da partida</Muted>
+            {move && (
+              <Muted>
+                Lance {Math.ceil(move.ply / 2)} · {formatEval(move.evalAfter)}
+              </Muted>
+            )}
+          </HStack>
+          <EvalGraph
+            points={graphPoints}
+            current={index}
+            onSelect={go}
+          />
+        </Panel>
+      )}
+
+      {analysis && (
+        <Panel gap="0" px="4" py="3">
+          <Table.Root variant="plain" css={{ '& td, & th': { py: '1', px: '1' } }}>
+            <Table.Head>
+              <Table.Row>
+                <Table.Header />
+                {players.map(({ side, p }) => (
+                  <Table.Header key={side} {...cell} color="fg.default" fontWeight="bold" textStyle="xs" truncate maxW="16">
+                    {shortName(p)}
+                  </Table.Header>
+                ))}
+              </Table.Row>
+            </Table.Head>
+            <Table.Body>
+              <Table.Row>
+                <Table.Cell fontWeight="semibold">Precisão</Table.Cell>
+                {players.map(({ side }) => (
+                  <Table.Cell key={side} {...cell} textStyle="xl" fontWeight="bold">
+                    {num(analysis.accuracy[side])}
+                  </Table.Cell>
+                ))}
+              </Table.Row>
+              {(['opening', 'middlegame', 'endgame'] as const).map((ph) => (
+                <Table.Row key={ph} color="fg.muted">
+                  <Table.Cell textStyle="xs">{PHASE_PT[ph]}</Table.Cell>
+                  {players.map(({ side }) => (
+                    <Table.Cell key={side} {...cell} textStyle="xs">
+                      {num(analysis.phaseAccuracy?.[ph]?.[side])}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              ))}
+              {CLASSIFICATIONS.map((c, i) => (
+                <Table.Row key={c} borderTopWidth={i === 0 ? '1px' : undefined}>
+                  <Table.Cell>
+                    <HStack gap="0">
+                      <span className={`chip cls-bg-${c}`} />
+                      {CLASSIFICATION_LABELS_PT[c]}
+                    </HStack>
+                  </Table.Cell>
+                  {players.map(({ side }) => (
+                    <Table.Cell key={side} {...cell} fontWeight="semibold" color={analysis.counts[side][c] ? 'fg.default' : 'fg.subtle'}>
+                      {analysis.counts[side][c]}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        </Panel>
+      )}
     </>
   );
 

@@ -130,7 +130,7 @@ export const tabs = defineSlotRecipe({
         list: {
           bg: {
             _light: 'gray.2',
-            _dark: 'gray.1',
+            _dark: 'gray.a2',
           },
           boxShadow: 'inset 0 0 0px 1px var(--shadow-color)',
           boxShadowColor: 'border',
@@ -151,7 +151,7 @@ export const tabs = defineSlotRecipe({
           },
           bg: {
             _light: 'white',
-            _dark: 'gray.2',
+            _dark: 'gray.a4',
           },
         },
       },

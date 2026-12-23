@@ -36,7 +36,7 @@ const choice = css({
   py: '2',
   borderRadius: 'l2',
   borderWidth: '1px',
-  bg: 'gray.surface.bg',
+  bg: 'gray.a2',
   textStyle: 'sm',
   fontWeight: 'semibold',
   cursor: 'pointer',

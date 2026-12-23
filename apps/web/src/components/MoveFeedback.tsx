@@ -32,6 +32,7 @@ export function MoveFeedback({
   extra,
   action,
   tags = [],
+  fixed = false,
 }: {
   cls: Classification;
   /** Ex.: "7. Qf3". */
@@ -43,12 +44,16 @@ export function MoveFeedback({
   /** Botão opcional no fim do cartão (ex.: gerar imagem do lance brilhante). */
   action?: ReactNode;
   tags?: string[];
+  /** Altura fixa no computador: passar de um lance para outro não empurra o que vem embaixo. */
+  fixed?: boolean;
 }) {
   const color = CLS_COLORS[cls];
   return (
     <Stack
       gap="3"
       p="4"
+      h={fixed ? { lg: '48' } : undefined}
+      overflowY={fixed ? { lg: 'auto' } : undefined}
       borderRadius="l3"
       borderWidth="1px"
       style={{

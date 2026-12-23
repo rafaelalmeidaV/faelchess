@@ -1,7 +1,7 @@
 import { RotateCcw, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { css, cx } from 'styled-system/css';
-import { Box, Flex, Grid, Stack } from 'styled-system/jsx';
+import { Box, Flex, Grid, HStack, Stack } from 'styled-system/jsx';
 import {
   BOARD_PRESETS,
   DEFAULT_APPEARANCE,
@@ -14,7 +14,8 @@ import {
 } from '../lib/appearance';
 import { playSound, type SoundKind } from '../lib/sound';
 import { Board } from './Board';
-import { FieldLabel, Muted, Panel } from './kit';
+import { FieldLabel, Muted, Panel, ToggleSwitch } from './kit';
+import { Mascot } from './Mascot';
 import { Button, Checkbox, Heading, Link } from './ui';
 
 /** Amostra dos sons: lance, lance, captura e fim de jogo. */
@@ -158,6 +159,18 @@ export function AppearanceSettings() {
               <Volume2 /> Ouvir
             </Button>
           </Flex>
+
+          <HStack gap="4">
+            <ToggleSwitch
+              checked={a.mascot}
+              onChange={(v) => set({ mascot: v })}
+              label="Peãozinho"
+              hint="O mascote que reage aos seus lances em Meus erros, no modo treino e na análise"
+            />
+            <Box className="mascot-slot" flexShrink="0">
+              <Mascot mood="happy" size={44} />
+            </Box>
+          </HStack>
 
           <Stack gap="2.5">
             <FieldLabel>Peças</FieldLabel>

@@ -2,7 +2,7 @@ import { CLASSIFICATION_LABELS_PT, CLASSIFICATION_SYMBOLS, type Classification }
 import type { ReactNode } from 'react';
 import { Box, HStack, Stack, Wrap } from 'styled-system/jsx';
 import { CLS_COLORS } from '../lib/labels';
-import { Mascot } from './Mascot';
+import { Mascot, type Mood } from './Mascot';
 import { Badge, Text } from './ui';
 
 const TOP = ['best', 'great', 'brilliant'];
@@ -34,6 +34,7 @@ export function MoveFeedback({
   action,
   tags = [],
   fixed = false,
+  mood = cls === 'brilliant' ? 'brilliant' : undefined,
 }: {
   cls: Classification;
   /** Ex.: "7. Qf3". */
@@ -47,6 +48,8 @@ export function MoveFeedback({
   tags?: string[];
   /** Altura fixa no computador: passar de um lance para outro não empurra o que vem embaixo. */
   fixed?: boolean;
+  /** Cara do mascote no canto; sem ela, ele só aparece no lance brilhante. */
+  mood?: Mood;
 }) {
   const color = CLS_COLORS[cls];
   return (
@@ -74,9 +77,9 @@ export function MoveFeedback({
             </Text>
           )}
         </Stack>
-        {cls === 'brilliant' && (
-          <Box ml="auto" mr="2" flexShrink="0">
-            <Mascot key={title} mood="brilliant" size={48} />
+        {mood && (
+          <Box className="mascot-slot" ml="auto" mr="2" flexShrink="0">
+            <Mascot key={title} mood={mood} size={48} />
           </Box>
         )}
       </HStack>

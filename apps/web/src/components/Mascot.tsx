@@ -1,3 +1,4 @@
+import type { Classification } from '@faelchess/shared';
 import type { ReactNode } from 'react';
 import { Box, HStack } from 'styled-system/jsx';
 
@@ -7,8 +8,16 @@ export type Mood = 'idle' | 'thinking' | 'happy' | 'wink' | 'cool' | 'sad' | 'sh
 export const HIT_MOODS: Mood[] = ['happy', 'wink', 'cool'];
 export const MISS_MOODS: Mood[] = ['sad', 'shocked', 'dizzy'];
 
+/** Cara para a nota de um lance; `turn` faz as caras se revezarem. */
+export function moodFor(cls: Classification, turn: number): Mood {
+  if (cls === 'brilliant') return 'brilliant';
+  if (cls === 'great' || cls === 'best' || cls === 'excellent') return HIT_MOODS[turn % HIT_MOODS.length];
+  if (cls === 'mistake' || cls === 'blunder') return MISS_MOODS[turn % MISS_MOODS.length];
+  return cls === 'inaccuracy' ? 'thinking' : 'idle';
+}
+
 /**
- * Mascote do faelchess: um peão com a coroa do logo, porque todo peão quer virar rei.
+ * Peãozinho, o mascote do faelchess: um peão com a coroa do logo, porque todo peão quer virar rei.
  * Desenho próprio, um caractere por pixel: c/C coroa, o contorno, b corpo, s sombra.
  */
 const BODY = [
@@ -118,11 +127,11 @@ export function Mascot({ mood = 'idle', size = 72 }: { mood?: Mood; size?: numbe
   );
 }
 
-/** Mascote falando: `speech` identifica a frase, e ele mexe a boca quando ela muda. */
+/** Peãozinho falando (desligado nas configurações, fica só o texto): `speech` identifica a frase, e ele mexe a boca quando ela muda. */
 export function MascotSays({ mood, speech, children }: { mood?: Mood; speech: string; children: ReactNode }) {
   return (
     <HStack gap="4" alignItems="center">
-      <Box flexShrink="0">
+      <Box className="mascot-slot" flexShrink="0">
         <Mascot key={speech} mood={mood} />
       </Box>
       <Box className="mascot-bubble" flex="1" minW="0" minH="20" display="flex" flexDirection="column" justifyContent="center" gap="0.5" px="3.5" py="2.5" aria-live="polite">

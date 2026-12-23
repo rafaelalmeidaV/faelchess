@@ -463,6 +463,17 @@ html[data-xmas='on'] .glass-scope .panel {
   background: linear-gradient(45deg, var(--colors-gray-a3) 50%, transparent 50%);
   transform: rotate(45deg);
 }
+/* Desligado nas configurações: some o desenho e o balão vira texto comum. */
+html[data-mascot='off'] .mascot-slot,
+html[data-mascot='off'] .mascot-bubble::before {
+  display: none;
+}
+html[data-mascot='off'] .mascot-bubble {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
 @keyframes mascot-bob {
   0%, 100% { transform: none; }
   50% { transform: translateY(-1px); }

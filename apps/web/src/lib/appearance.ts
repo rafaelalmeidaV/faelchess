@@ -18,6 +18,8 @@ export interface Appearance {
   sound: boolean;
   /** Efeito de vidro acrílico (desfoque translúcido) nas superfícies que o usam. */
   glass: boolean;
+  /** Peãozinho, o mascote (Meus erros, modo treino e lance brilhante). */
+  mascot: boolean;
 }
 
 export const BOARD_PRESETS: { id: string; name: string; light: string; dark: string; highlight: string }[] = [
@@ -58,6 +60,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   dests: true,
   sound: true,
   glass: true,
+  mascot: true,
 };
 
 const KEY = 'faelchess:appearance';
@@ -153,4 +156,5 @@ export function applyAppearance(a: Appearance) {
     /* navegador sem suporte: segue o interruptor */
   }
   document.documentElement.dataset.glass = a.glass && !reduced ? 'on' : 'off';
+  document.documentElement.dataset.mascot = a.mascot ? 'on' : 'off';
 }

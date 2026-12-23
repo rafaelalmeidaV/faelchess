@@ -4,11 +4,12 @@ import type { Key } from 'chessground/types';
 import { Bot, Flag, GraduationCap, Handshake, Lightbulb, Repeat2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Color, type PlayerInfo } from '@faelchess/shared';
-import { Divider, Flex, HStack, Stack } from 'styled-system/jsx';
+import { Box, Divider, Flex, HStack, Stack } from 'styled-system/jsx';
 import { Board, type BoardColor } from '../components/Board';
 import { Clock } from '../components/Clock';
 import { GameLayout } from '../components/GameLayout';
 import { Muted, Panel, ToggleSwitch } from '../components/kit';
+import { Mascot, moodFor } from '../components/Mascot';
 import { MoveFeedback, San } from '../components/MoveFeedback';
 import { MoveList } from '../components/MoveList';
 import { MoveNav } from '../components/MoveNav';
@@ -319,6 +320,8 @@ export function PlayPage({ route, profile }: { route: Route; profile: Profile })
         feedback ? (
           <MoveFeedback
             cls={feedback.classification}
+            // Ele torce por quem joga: lance do bot não mexe com o humor dele.
+            mood={isBot && colorOfMove(lastVisible) !== me ? 'idle' : moodFor(feedback.classification, lastVisible >> 1)}
             title={`${Math.ceil((lastVisible + 1) / 2)}${colorOfMove(lastVisible) === 'w' ? '.' : '...'} ${feedbackMove.san}`}
             best={
               <>
@@ -328,8 +331,11 @@ export function PlayPage({ route, profile }: { route: Route; profile: Profile })
             tags={visibleTags.map((t) => TAG_PT[t] ?? t)}
           />
         ) : (
-          <Panel py="3">
+          <Panel flexDirection="row" alignItems="center" justifyContent="space-between" gap="3" p="4">
             <Muted>Avaliando {feedbackMove.san}…</Muted>
+            <Box className="mascot-slot" mr="2">
+              <Mascot mood="thinking" size={48} />
+            </Box>
           </Panel>
         )
       )}
